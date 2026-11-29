@@ -1,0 +1,39 @@
+name: Build APK
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions:
+  contents: write
+env:
+  APP_NAME: ScreenshotHide
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle :app:assembleDebug :app:lintDebug --stacktrace
+      - name: Verify APK metadata
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "$APP_NAME.apk"
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$BUILD_TOOLS/aapt" dump badging "$APP_NAME.apk" | tee apk-metadata.txt
+          grep "package: name='jp.shinyalatte.screenshothide' versionCode='1' versionName='1.0.0'" apk-metadata.txt
+          sha256sum "$APP_NAME.apk" > apk-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-hide-1.0.0
+          path: |
+            ScreenshotHide.apk
+            apk-metadata.txt
+            apk-sha256.txt
+            app/build/reports/lint-results-debug.html
+      - name: Publish release (fixed latest link)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest "$APP_NAME.apk" apk-sha256.txt \
+            --target "$GITHUB_SHA" \
+            --title "スクショ前に隠す 1.0.0" \
+            --notes "v1.0.0（デバッグ署名APK）。スクショ前に浮いたボタンやバーを一時的に隠し、時間で自動復帰。Shizukuありは自動、なしは手動モード＋終了通知。"

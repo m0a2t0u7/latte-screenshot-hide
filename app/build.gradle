@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'jp.shinyalatte.screenshothide'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'jp.shinyalatte.screenshothide'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    buildFeatures { buildConfig true; aidl true }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug { minifyEnabled false }
+        release { minifyEnabled false }
+    }
+}
+
+dependencies {
+    // Shizuku API: latest artifact published on Maven Central is 13.1.5
+    // (verified 2026-11-29 against Maven Central / Shizuku-API official repo).
+    // Server app latest release is v13.6.0, which uses this API line.
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+}
